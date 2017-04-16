@@ -25,3 +25,59 @@ sudo apt-get install openssl libssl-dev
 
 最后访问：
 http://9.191.92.179/
+
+配置RTMP:
+1. 现在/usr/local/nginx/conf下面找到文件nginx.conf
+# 在http节点后面加上rtmp配置：
+rtmp {
+    server {
+        listen 1935;
+        application rtmplive {
+            live on;
+            record off;
+        }
+        application vod {
+            play /home/alex/video;
+        }
+        application live{
+           live on;
+        }
+    }
+}
+
+2. 重启nginx server
+sudo ./nginx -s reload
+
+http {
+    include       mime.types;
+    default_type  application/octet-stream;
+    sendfile        on;
+    keepalive_timeout  65;
+    server {
+        listen       80;
+        server_name  localhost;
+
+    location /stat {
+            rtmp_stat all;
+        rtmp_stat_stylesheet stat.xsl;
+    }
+
+    location /stat.xsl {
+        root /usr/local/nginx/nginx-rtmp-module/;
+    }
+
+        location / {
+            root   html;
+            index  index.html index.htm;
+        }
+
+        error_page   500 502 503 504  /50x.html;
+        location = /50x.html {
+            root   html;
+        }
+    }
+}
+
+开始尝试做推流：
+
+ffmpeg -re -i /Users/ibm/Documents/PersonalProject/video/Bernhardt_Furniture_receives_a-7.mp4 -vcodec libx264 -acodec aac -strict -2 -f flv rtmp://9.191.92.179:1935/rtmplive/room
